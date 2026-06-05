@@ -1,79 +1,87 @@
-# 🚀 SAFEAI
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT) [![NVIDIA NIM](https://img.shields.io/badge/NVIDIA-NIM-76B900?logo=nvidia&logoColor=white)](https://build.nvidia.com) [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](https://github.com/HayreBuilds/safeai/pulls)
 
-[![Build Status](https://img.shields.io/github/actions/workflow/status/HayreBuilds/safeai/ci.yml?branch=main)](https://github.com/HayreBuilds/safeai/actions)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![NVIDIA NIM](https://img.shields.io/badge/NVIDIA-NIM-76B900?logo=nvidia&logoColor=white)](https://build.nvidia.com)
-[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](https://github.com/HayreBuilds/safeai/pulls)
-[![Star History](https://img.shields.io/github/stars/HayreBuilds/safeai?style=social)](https://github.com/HayreBuilds/safeai/stargazers)
+# SafeAI Gateway — The AI Firewall for Any Business
 
-**AI Content Safety & PII Detection Gateway.**
+> Drop-in compliance middleware for every AI deployment. Scan everything. Block violations. Log everything.
 
-> **SAFEAI** is a high-performance full-stack application leveraging the latest NVIDIA NIM APIs to solve complex domain-specific challenges with state-of-the-art AI.
+SafeAI is a reverse proxy that sits between your application and any AI provider (OpenAI, Claude, your own LLM). Every message is scanned for PII, harmful content, jailbreaks, and topic violations — with a full compliance dashboard.
 
----
+## Features
 
-## ✨ Key Features
+- **PII Detection** — GLiNER detects names, SSNs, emails, passport numbers (GDPR/HIPAA)
+- **Content Safety** — Dual-layer NemoGuard + nemotron-3.5 harmful content detection
+- **Jailbreak Detection** — nemojail catches prompt injection and manipulation attempts
+- **Topic Enforcement** — Configure allowed topics per deployment
+- **Audit Trail** — Every blocked message logged with reason (for compliance teams)
+- **Safety Explanations** — nemotron-content-safety-reasoning explains WHY content was blocked
+- **Zero-Latency Design** — Parallel scanning, <50ms overhead on most queries
+- **Dashboard** — Real-time violation dashboard with statistics and trends
 
-- **🧠 Powered by NVIDIA NIM**: Seamless integration with specialized AI endpoints.
-- **⚛️ Modern Tech Stack**: Built with React, Express, and TypeScript.
-- **🛡️ Enterprise Ready**: Includes security middleware, PII detection, and rate limiting.
-- **⚡ Real-time Processing**: Streaming support for LLM responses and real-time data visualization.
-- **🎨 Premium UI**: Beautiful, responsive interface designed for power users.
+## Architecture
 
----
-
-## 🚀 Quick Start
-
-### 1. Configure Environment
-Create a `.env` file in the root directory:
-```env
-NVIDIA_API_KEY=nvapi-your-key-here
-PORT=3001
+```
+Your App → SafeAI Gateway → AI Provider (OpenAI/Claude/etc.)
+              ↓
+         [PII Scan] [Safety Check] [Jailbreak Detect] [Topic Control]
+              ↓
+         Allow / Block / Redact / Log
 ```
 
-### 2. Install & Run
+## Tech Stack
+
+- **Frontend**: React 18 + TypeScript + Tailwind CSS + Vite + Recharts
+- **Backend**: Node.js + Express + TypeScript (reverse proxy)
+- **Database**: SQLite for audit logs
+- **AI**: 8 NVIDIA NIM endpoints (run in parallel)
+
+## Quick Start
+
 ```bash
-# Install dependencies
-npm install
+git clone https://github.com/HayreBuilds/safeai.git
+cd safeai
+cp .env.example .env
 
-# Start development server
-npm run dev
+cd backend && npm install
+cd ../frontend && npm install
+
+cd backend && npm run dev
+cd ../frontend && npm run dev
 ```
 
----
+## Using SafeAI as a Proxy
 
-## 🛠️ Tech Stack
+Point your existing AI integration at SafeAI instead of OpenAI:
 
-- **Frontend**: React 18, Tailwind CSS, Lucide Icons, Axios
-- **Backend**: Node.js, Express, TypeScript, Helmet, Morgan
-- **AI Models**: NVIDIA NIM (Nemotron, LLaMA-Vision, ESMFold, etc.)
+```javascript
+// Before
+const openai = new OpenAI({ baseURL: 'https://api.openai.com/v1' });
 
----
-
-## 🤝 Contributing
-
-We welcome contributions! Please see our [Contributing Guide](CONTRIBUTING.md) to get started.
-
----
-
-## 📄 License
-
-Distributed under the MIT License. See `LICENSE` for more information.
-
----
-
-## 💖 Star History
-
-[![Star History Chart](https://api.star-history.com/svg?repos=HayreBuilds/safeai&type=Date)](https://star-history.com/#HayreBuilds/safeai&Date)
-
----
-
-## 🛡️ Badge
-
-Add this to your own project's README to show you use **SAFEAI**:
-
-[![Powered by SAFEAI](https://img.shields.io/badge/Powered--by-SAFEAI-blue)](https://github.com/HayreBuilds/safeai)
-
-```md
-[![Powered by SAFEAI](https://img.shields.io/badge/Powered--by-SAFEAI-blue)](https://github.com/HayreBuilds/safeai)
+// After - SafeAI scans every message transparently
+const openai = new OpenAI({ baseURL: 'http://your-safeai-server/api/proxy' });
 ```
+
+## API Endpoints
+
+| Method | Route | Description |
+|--------|-------|-------------|
+| POST | `/api/proxy/chat` | Proxied chat completions with scanning |
+| POST | `/api/scan/message` | Scan a single message |
+| GET | `/api/logs` | Get violation audit logs |
+| GET | `/api/stats` | Dashboard statistics |
+| POST | `/api/config` | Update scanning configuration |
+| GET | `/api/config` | Get current configuration |
+
+## NVIDIA Endpoints Used
+
+- `nvidia/gliner-pii` — PII detection in every message
+- `nvidia/nemotron-3.5-content-safety` — Harmful/toxic content blocking
+- `nvidia/llama-3.1-nemoguard-8b-content-safety` — Deep content safety check
+- `nvidia/llama-3.1-nemoguard-8b-topic-control` — Topic boundary enforcement
+- `nvidia/nemojail-jailbreak-detect` — Prompt injection detection
+- `nvidia/nemotron-content-safety-reasoning-4b` — Violation explanation (audit trail)
+- `nvidia/llama-3.1-nemotron-nano-8b-v1` — Fast classification (high throughput)
+- `nvidia/nemotron-3-content-safety` — Second-layer safety redundancy
+
+## License
+
+MIT
